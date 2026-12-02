@@ -640,6 +640,7 @@ var olstuff = function(constants, util, includeCredentials, headers) {
                             var layer = ret.tileLayer(id, new ol.source.WMTS(options), opacity);
                             if (id === includeMML) {
                                 layer.setVisible(true);
+                                group.setVisible(true);
                             }
                             group.getLayers().push(layer);
                         }
