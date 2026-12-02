@@ -427,16 +427,35 @@ var olstuff = function(constants, util, includeCredentials, headers) {
                               var resolvedProps = resolvedFeature.getProperties();
                               var parts = resolvedProps._source.split('.');
                               if (resolvedProps.tunniste && resolvedProps._source) {
-                                var x = direct.find(d => {
-                                    var directProps = parts.reduce((acc,cur) => acc === undefined ? undefined : acc instanceof Array ? acc.flatMap(a => a[cur] === undefined ? [] : [a[cur]]) : acc[cur], d.getProperties());
+                                var directFeature = direct.find(d => {
+                                    var directProps = parts.reduce((acc,cur) => acc === undefined ? undefined : acc instanceof Array ? acc.flatMap(a => a[cur] === undefined ? [] : a[cur] instanceof Array ? a[cur] : [a[cur]]) : acc[cur], d.getProperties());
                                     return directProps == resolvedProps.tunniste || directProps instanceof Array && directProps.includes(resolvedProps.tunniste);
                                 });
-                                if (x) {
+                                if (directFeature) {
+                                    var directProps = directFeature.getProperties();
+                                    var addPropsAtPath = function(value, path, toAdd) {
+                                        if (Array.isArray(value)) {
+                                            return value.map(item => addPropsAtPath(item, path, toAdd));
+                                        }
+                                        if (!value || typeof value !== 'object') {
+                                            return value;
+                                        }
+                                        var key = path[0];
+                                        var current = value[key];
+                                        if (path.length === 1) {
+                                            if (Array.isArray(current)) {
+                                                return {...value, [key]: current.map(item => item == toAdd.tunniste ? toAdd : item)};
+                                            }
+                                            return current == toAdd.tunniste ? {...value, [key]: toAdd} : value;
+                                        }
+                                        return current === undefined ? value : {...value, [key]: addPropsAtPath(current, path.slice(1), toAdd)};
+                                    };
                                     // "geometry" is also a property due to some bad API design... so explicitly keep the actual geometry.
-                                    resolvedFeature.setProperties({...resolvedProps, ...x.getProperties(), geometry: resolvedProps.geometry});
+                                    directFeature.setProperties({...addPropsAtPath(directProps, parts, resolvedProps), geometry: directProps.geometry});
                                 }
                               }
                           });
+                          features = features.filter(f => f.getGeometry()); // keep only features with a geometry
                           
                           features.forEach(f => {
                             if (!f.getProperties().tunniste && !f.getProperties()._tunniste) {
