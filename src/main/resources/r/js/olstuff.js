@@ -450,7 +450,10 @@ var olstuff = function(constants, util, includeCredentials, headers) {
                               if (styleOrHandler.length == 1) {
                                   // on feature load
                                   features.forEach(function(f) {
-                                      styleOrHandler(f);
+                                      var ret = styleOrHandler(f);
+                                      if (ret) {
+                                        f.setStyle(ret);
+                                      }
                                       if (layerBaseStyle) {
                                           var fStyle = f.getStyle();
                                           f.setStyle(typeof fStyle === 'function' ? function(f,r) { return [layerBaseStyle].concat([fStyle(f,r)].flat()); } : [layerBaseStyle].concat([fStyle].flat()));
